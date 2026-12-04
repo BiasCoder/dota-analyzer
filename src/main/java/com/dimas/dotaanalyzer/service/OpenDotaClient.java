@@ -4,7 +4,9 @@ import com.dimas.dotaanalyzer.config.CacheConfig;
 import com.dimas.dotaanalyzer.model.ApiHealthStatus;
 import com.dimas.dotaanalyzer.model.HeroInfo;
 import com.dimas.dotaanalyzer.model.PeerStat;
+import com.dimas.dotaanalyzer.model.PlayerHeroStats;
 import com.dimas.dotaanalyzer.model.PlayerProfile;
+import com.dimas.dotaanalyzer.model.PlayerWinLoss;
 import com.dimas.dotaanalyzer.model.RecentMatch;
 import java.time.Instant;
 import java.util.Collections;
@@ -100,6 +102,22 @@ public class OpenDotaClient {
                     .body(new ParameterizedTypeReference<>() {});
             return peers != null ? peers : List.of();
         });
+    }
+
+    @Cacheable(value = CacheConfig.PLAYER_WIN_LOSS_CACHE, key = "#accountId", unless = "#result == null")
+    public PlayerWinLoss fetchPlayerWinLoss(long accountId) {
+        return executeWithRetry("mengambil statistik menang-kalah", () -> restClient.get()
+                .uri(uriBuilder -> appendApiKey(uriBuilder.path("/players/{id}/wl")).build(accountId))
+                .retrieve()
+                .body(PlayerWinLoss.class));
+    }
+
+    @Cacheable(value = CacheConfig.PLAYER_HERO_STATS_CACHE, key = "#accountId", unless = "#result == null")
+    public List<PlayerHeroStats> fetchPlayerHeroStats(long accountId) {
+        return executeWithRetry("mengambil statistik hero pemain", () -> restClient.get()
+                .uri(uriBuilder -> appendApiKey(uriBuilder.path("/players/{id}/heroes")).build(accountId))
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<PlayerHeroStats>>() {}));
     }
 
     public ApiHealthStatus checkApiConnection(Long accountId, String endpointType) {

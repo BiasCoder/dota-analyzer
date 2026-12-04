@@ -1,5 +1,9 @@
 # Profil pemain dan rank
 
+Pencarian membuka tab Profil di `/player/{accountId}`. Tab Party Analyzer tersedia di `/player/{accountId}/party`.
+
+Tab Profil menampilkan win rate dari `/players/{id}/wl` dan hero yang paling sering dimainkan dari `/players/{id}/heroes`, sesuai riwayat yang tercatat di OpenDota. Jika jumlah pertandingan hero tertinggi seri, semua hero yang seri ditampilkan. Statistik yang gagal dimuat menampilkan status pada bagiannya, sementara identitas pemain tetap terlihat. MVP menampilkan status belum tersedia dan Rampage menunggu sumber yang terverifikasi.
+
 Dashboard meminta `GET /players/{id}` dari OpenDota sebagai langkah pertama. Respons harus memuat objek `profile` dengan `account_id`. Jika data profil tidak lengkap atau permintaan profil gagal, controller menampilkan landing dengan pesan kegagalan.
 
 Kartu profil menampilkan nama pemain, avatar, rank, ID yang dicari, dan tautan profil OpenDota. Nama kosong memakai “Unknown Player”. Jika `avatarfull` null, kartu memakai karakter pertama nama tampilan. Tautan Steam muncul jika `profileurl` tersedia dan bernilai non-null.

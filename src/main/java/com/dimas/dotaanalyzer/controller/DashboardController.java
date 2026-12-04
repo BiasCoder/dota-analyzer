@@ -2,8 +2,10 @@ package com.dimas.dotaanalyzer.controller;
 
 import com.dimas.dotaanalyzer.model.ApiHealthStatus;
 import com.dimas.dotaanalyzer.model.DashboardViewModel;
+import com.dimas.dotaanalyzer.model.PlayerProfileView;
 import com.dimas.dotaanalyzer.service.OpenDotaClient;
 import com.dimas.dotaanalyzer.service.PlayerAnalyzerService;
+import com.dimas.dotaanalyzer.service.PlayerProfileService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -26,9 +28,13 @@ public class DashboardController {
     private final PlayerAnalyzerService playerAnalyzerService;
     private final OpenDotaClient openDotaClient;
 
-    public DashboardController(PlayerAnalyzerService playerAnalyzerService, OpenDotaClient openDotaClient) {
+    private final PlayerProfileService playerProfileService;
+
+    public DashboardController(PlayerAnalyzerService playerAnalyzerService, OpenDotaClient openDotaClient,
+                               PlayerProfileService playerProfileService) {
         this.playerAnalyzerService = playerAnalyzerService;
         this.openDotaClient = openDotaClient;
+        this.playerProfileService = playerProfileService;
     }
 
     @GetMapping("/")
@@ -65,15 +71,32 @@ public class DashboardController {
     }
 
     @GetMapping("/player/{accountId}")
+    public String playerProfile(@PathVariable long accountId, Model model) {
+        return renderPlayer(accountId, model, false);
+    }
+
+    @GetMapping("/player/{accountId}/party")
     public String playerDashboard(@PathVariable long accountId, Model model) {
+        return renderPlayer(accountId, model, true);
+    }
+
+    private String renderPlayer(long accountId, Model model, boolean partyTab) {
         model.addAttribute("searchAccountId", String.valueOf(accountId));
-        if (accountId <= 0) {
+        if (accountId <= 0 || accountId > MAX_DOTA_ACCOUNT_ID) {
             model.addAttribute("errorMessage", "Steam32 Account ID tidak valid.");
             return "dashboard";
         }
         try {
-            DashboardViewModel dashboard = playerAnalyzerService.analyzePlayer(accountId);
-            model.addAttribute("dashboard", dashboard);
+            if (partyTab) {
+                DashboardViewModel dashboard = playerAnalyzerService.analyzePlayer(accountId);
+                model.addAttribute("dashboard", dashboard);
+                model.addAttribute("player", dashboard.profile());
+            } else {
+                PlayerProfileView profile = playerProfileService.loadProfile(accountId);
+                model.addAttribute("profileStats", profile);
+                model.addAttribute("player", profile.profile());
+            }
+            model.addAttribute("playerId", accountId);
         } catch (IllegalArgumentException | IllegalStateException ex) {
             log.warn("Unable to render dashboard for accountId={}: {}", accountId, ex.getMessage());
             model.addAttribute("errorMessage", ex.getMessage());

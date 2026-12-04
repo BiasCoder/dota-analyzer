@@ -25,18 +25,17 @@ public class PlayerAnalyzerService {
     private final OpenDotaClient openDotaClient;
     private final HeroService heroService;
 
-    public PlayerAnalyzerService(OpenDotaClient openDotaClient, HeroService heroService) {
+    private final PlayerProfileService playerProfileService;
+
+    public PlayerAnalyzerService(OpenDotaClient openDotaClient, HeroService heroService,
+                                 PlayerProfileService playerProfileService) {
         this.openDotaClient = openDotaClient;
         this.heroService = heroService;
+        this.playerProfileService = playerProfileService;
     }
 
     public DashboardViewModel analyzePlayer(long accountId) {
-        PlayerProfile profile = openDotaClient.fetchPlayerProfile(accountId);
-        if (profile == null || !profile.hasProfile()) {
-            throw new IllegalArgumentException(
-                    "Pemain dengan Steam32 Account ID " + accountId
-                            + " tidak ditemukan atau profil Match Data belum dibuka (Expose Public Match Data).");
-        }
+        PlayerProfile profile = playerProfileService.requireProfile(accountId);
 
         List<String> warnings = new ArrayList<>();
 

@@ -3,6 +3,8 @@ package com.dimas.dotaanalyzer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -15,7 +17,9 @@ import com.dimas.dotaanalyzer.config.CacheConfig;
 import com.dimas.dotaanalyzer.model.DashboardViewModel;
 import com.dimas.dotaanalyzer.model.HeroInfo;
 import com.dimas.dotaanalyzer.model.PeerStat;
+import com.dimas.dotaanalyzer.model.PlayerHeroStats;
 import com.dimas.dotaanalyzer.model.PlayerProfile;
+import com.dimas.dotaanalyzer.model.PlayerWinLoss;
 import com.dimas.dotaanalyzer.model.RecentMatch;
 import com.dimas.dotaanalyzer.service.OpenDotaClient;
 import com.dimas.dotaanalyzer.service.PlayerAnalyzerService;
@@ -173,7 +177,7 @@ class DotaAnalyzerApplicationTests {
         when(openDotaClient.fetchPlayerPeers(accountId)).thenReturn(peers);
         when(openDotaClient.fetchHeroes()).thenReturn(heroes);
 
-        mockMvc.perform(get("/player/{id}", accountId))
+        mockMvc.perform(get("/player/{id}/party", accountId))
                 .andExpect(status().isOk())
                 .andExpect(view().name("dashboard"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Arteezy")))
@@ -223,6 +227,45 @@ class DotaAnalyzerApplicationTests {
                 .andExpect(model().attributeDoesNotExist("errorMessage"));
 
         verifyNoInteractions(openDotaClient);
+    }
+
+    @Test
+    void profileShowsRecordedWinRateAndAllTiedFavoriteHeroes() throws Exception {
+        long accountId = 86745912L;
+        mockProfileIdentity(accountId);
+        when(openDotaClient.fetchPlayerWinLoss(accountId)).thenReturn(new PlayerWinLoss(3, 1));
+        when(openDotaClient.fetchPlayerHeroStats(accountId)).thenReturn(List.of(
+                new PlayerHeroStats(3, 2), new PlayerHeroStats(2, 20), new PlayerHeroStats(1, 20)));
+        when(openDotaClient.fetchHeroes()).thenReturn(Map.of(
+                1, new HeroInfo(1, "antimage", "Anti-Mage", null, null, List.of(), null, null)));
+
+        mockMvc.perform(get("/player/{id}", accountId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("75,0%")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Anti-Mage")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Hero #2")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/player/86745912/party")));
+
+        verify(openDotaClient, never()).fetchPlayerPeers(accountId);
+        verify(openDotaClient, never()).fetchRecentMatches(accountId);
+    }
+
+    @Test
+    void profileDistinguishesEmptyHistoryFromUnavailableHeroStats() throws Exception {
+        long accountId = 86745912L;
+        mockProfileIdentity(accountId);
+        when(openDotaClient.fetchPlayerWinLoss(accountId)).thenReturn(new PlayerWinLoss(0, 0));
+        when(openDotaClient.fetchPlayerHeroStats(accountId)).thenThrow(new IllegalStateException("OpenDota unavailable"));
+
+        mockMvc.perform(get("/player/{id}", accountId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Belum ada pertandingan.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Data hero belum tersedia.")));
+    }
+
+    private void mockProfileIdentity(long accountId) {
+        when(openDotaClient.fetchPlayerProfile(accountId)).thenReturn(new PlayerProfile(
+                new PlayerProfile.Profile(accountId, "Arteezy", null, null, null), 80, 5));
     }
 
     @Test
@@ -294,7 +337,7 @@ class DotaAnalyzerApplicationTests {
         assertThat(vm.hasWarnings()).isTrue();
         assertThat(vm.warnings().get(0)).contains("Party Analyzer");
 
-        mockMvc.perform(get("/player/{id}", accountId))
+        mockMvc.perform(get("/player/{id}/party", accountId))
                 .andExpect(status().isOk())
                 .andExpect(view().name("dashboard"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("DimasMid")))

@@ -19,6 +19,9 @@ public class CacheConfig {
     public static final String PLAYER_PEERS_CACHE = "playerPeers";
     public static final String RECENT_MATCHES_CACHE = "recentMatches";
 
+    public static final String PLAYER_WIN_LOSS_CACHE = "playerWinLoss";
+    public static final String PLAYER_HERO_STATS_CACHE = "playerHeroStats";
+
     @Bean
     public CacheManager cacheManager() {
         SimpleCacheManager cacheManager = new SimpleCacheManager();
@@ -26,7 +29,9 @@ public class CacheConfig {
                 buildCache(HEROES_CACHE, Duration.ofHours(24), 10),
                 buildCache(PLAYER_PROFILE_CACHE, Duration.ofMinutes(10), 500),
                 buildCache(PLAYER_PEERS_CACHE, Duration.ofMinutes(10), 500),
-                buildCache(RECENT_MATCHES_CACHE, Duration.ofMinutes(5), 500)
+                buildCache(RECENT_MATCHES_CACHE, Duration.ofMinutes(5), 500),
+                buildCache(PLAYER_WIN_LOSS_CACHE, Duration.ofMinutes(10), 500),
+                buildCache(PLAYER_HERO_STATS_CACHE, Duration.ofMinutes(10), 500)
         ));
         return cacheManager;
     }

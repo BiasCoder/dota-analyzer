@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="stats(stats)" aria-label="Statistik profil"
+         class="rounded-xl border border-borderline bg-surface p-5 sm:p-6 min-w-0">
+    <h2 class="text-lg font-bold">Statistik profil</h2>
+    <p class="mt-1 text-sm text-[#A8B3C4]">Berdasarkan riwayat yang tercatat di OpenDota.</p>
+    <dl class="mt-5 space-y-5">
+        <div>
+            <dt class="text-sm font-medium text-[#A8B3C4]">Win rate</dt>
+            <dd th:if="${stats.winLoss() == null}" class="mt-1">Data menang-kalah belum tersedia.</dd>
+            <dd th:if="${stats.winLoss() != null and stats.winLoss().games() == 0}" class="mt-1">
+                Belum ada pertandingan.
+            </dd>
+            <dd th:if="${stats.winLoss() != null and stats.winLoss().games() > 0}" class="mt-1 tabular-nums">
+                <span class="text-3xl font-extrabold" th:text="${stats.winLoss().formattedWinRate()}">75,0%</span>
+                <span class="ml-2 text-sm">
+                    <span class="text-[#4ADE80]" th:text="${stats.winLoss().win()} + ' menang'">3 menang</span>
+                    <span class="mx-1 text-[#95A2B6]">/</span>
+                    <span class="text-[#FB7185]" th:text="${stats.winLoss().lose()} + ' kalah'">1 kalah</span>
+                </span>
+            </dd>
+        </div>
+        <div>
+            <dt class="text-sm font-medium text-[#A8B3C4]">Hero paling sering dimainkan</dt>
+            <dd th:if="${stats.favoriteHeroes() == null}" class="mt-1">Data hero belum tersedia.</dd>
+            <dd th:if="${stats.favoriteHeroes() != null and stats.favoriteHeroes().isEmpty()}" class="mt-1">
+                Belum ada riwayat hero.
+            </dd>
+            <dd th:if="${stats.favoriteHeroes() != null and !stats.favoriteHeroes().isEmpty()}" class="mt-2">
+                <ul class="flex flex-wrap gap-3">
+                    <li th:each="entry : ${stats.favoriteHeroes()}" class="flex items-center gap-3 rounded-lg bg-inset px-3 py-2">
+                        <img th:if="${!entry.hero().imageUrl().isEmpty()}" th:src="${entry.hero().imageUrl()}"
+                             alt="" width="48" height="32" loading="lazy" class="h-8 w-12 rounded object-cover">
+                        <span>
+                            <strong class="block text-sm" th:text="${entry.hero().localizedName()}">Hero</strong>
+                            <span class="text-xs text-[#A8B3C4]" th:text="${entry.games()} + ' match'">20 match</span>
+                        </span>
+                    </li>
+                </ul>
+            </dd>
+        </div>
+        <div>
+            <dt class="text-sm font-medium text-[#A8B3C4]">MVP</dt>
+            <dd class="mt-1">Data MVP belum tersedia.</dd>
+        </div>
+    </dl>
+</section>
+</body>
+</html>
