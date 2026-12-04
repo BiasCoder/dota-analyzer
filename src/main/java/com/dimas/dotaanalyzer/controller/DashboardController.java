@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.ResponseBody;
 public class DashboardController {
 
     private static final Logger log = LoggerFactory.getLogger(DashboardController.class);
+    private static final long MAX_DOTA_ACCOUNT_ID = 0xFFFF_FFFFL;
+    private static final long STEAM_ID64_BASE = 76_561_197_960_265_728L;
 
     private final PlayerAnalyzerService playerAnalyzerService;
     private final OpenDotaClient openDotaClient;
@@ -33,23 +35,33 @@ public class DashboardController {
     public String home(
             @RequestParam(name = "accountId", required = false) String accountId,
             Model model) {
-        if (accountId != null && !accountId.isBlank()) {
-            String trimmed = accountId.trim();
-            if (!trimmed.matches("\\d+")) {
-                model.addAttribute("searchAccountId", trimmed);
-                model.addAttribute("errorMessage",
-                        "Steam32 Account ID harus berupa angka positif (contoh: 86745912).");
-                return "dashboard";
-            }
-            long parsedId = Long.parseLong(trimmed);
-            if (parsedId <= 0) {
-                model.addAttribute("searchAccountId", trimmed);
-                model.addAttribute("errorMessage", "Steam32 Account ID harus lebih besar dari 0.");
-                return "dashboard";
-            }
-            return "redirect:/player/" + parsedId;
+        if (accountId == null || accountId.isBlank()) {
+            return "dashboard";
         }
-        return "dashboard";
+
+        String trimmed = accountId.strip();
+        try {
+            return "redirect:/player/" + parseDotaAccountId(trimmed);
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("searchAccountId", trimmed);
+            model.addAttribute("errorMessage",
+                    "Masukkan Dota ID atau SteamID64 yang valid, misalnya 86745912 atau 76561198047011640.");
+            return "dashboard";
+        }
+    }
+
+    private static long parseDotaAccountId(String input) {
+        if (!input.matches("\\d+")) {
+            throw new IllegalArgumentException("Expected decimal digits");
+        }
+        long id = Long.parseLong(input);
+        if (id > STEAM_ID64_BASE && id <= STEAM_ID64_BASE + MAX_DOTA_ACCOUNT_ID) {
+            return id - STEAM_ID64_BASE;
+        }
+        if (id > 0 && id <= MAX_DOTA_ACCOUNT_ID) {
+            return id;
+        }
+        throw new IllegalArgumentException("Account ID out of range");
     }
 
     @GetMapping("/player/{accountId}")

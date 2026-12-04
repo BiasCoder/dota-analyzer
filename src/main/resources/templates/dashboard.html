@@ -102,7 +102,7 @@
               class="flex flex-col sm:flex-row sm:items-end gap-2.5 w-full lg:w-auto">
             <div class="flex-1 sm:w-72 min-w-0">
                 <label for="accountId" class="block text-xs font-medium text-[#A8B3C4] mb-1">
-                    Steam32 Account ID
+                    Dota ID atau SteamID64
                 </label>
                 <input id="accountId"
                        type="text"
@@ -148,9 +148,6 @@
         <p class="text-sm text-[#F3F5F8]" th:text="${errorMessage}">
             Detail kesalahan akan tampil di sini.
         </p>
-        <p class="text-xs text-[#FECDD3]">
-            Tindakan: Pastikan Steam32 Account ID berupa angka valid dan opsi "Expose Public Match Data" aktif di pengaturan Dota 2, lalu coba cari kembali.
-        </p>
     </div>
 
     <!-- Landing / Empty Initial State -->
@@ -160,8 +157,9 @@
             Cek 20 match terakhir dan teman mabar paling konsisten
         </h1>
         <p class="mt-3 text-sm sm:text-base text-[#A8B3C4] leading-relaxed">
-            Masukkan <strong class="text-[#F3F5F8] font-semibold">Steam32 Account ID</strong> (Friend ID yang terlihat di profil Dota 2)
-            pada kolom pencarian di atas untuk melihat rasio menang-kalah 20 pertandingan terakhir,
+            Masukkan <strong class="text-[#F3F5F8] font-semibold">Dota ID</strong> (Friend ID, misalnya 86745912)
+            atau <strong class="text-[#F3F5F8] font-semibold">SteamID64</strong> (misalnya 76561198047011640)
+            untuk melihat rasio menang-kalah 20 pertandingan terakhir,
             daftar 15 teman mabar terbanyak, serta siapa rekan Best Duo dan Cursed Duo kamu (minimal 5 game bersama).
         </p>
 

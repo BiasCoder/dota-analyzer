@@ -2,9 +2,11 @@ package com.dimas.dotaanalyzer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -21,15 +23,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.cache.CacheManager;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.RestClient;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@MockBean(name = "openDotaRestClient", classes = RestClient.class)
 class DotaAnalyzerApplicationTests {
 
     @Autowired
@@ -136,7 +143,7 @@ class DotaAnalyzerApplicationTests {
                 .andExpect(status().isOk())
                 .andExpect(view().name("dashboard"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("role=\"alert\"")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("harus berupa angka positif")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Masukkan Dota ID atau SteamID64 yang valid")));
 
         mockMvc.perform(get("/").param("accountId", "86745912"))
                 .andExpect(status().is3xxRedirection())
@@ -176,6 +183,46 @@ class DotaAnalyzerApplicationTests {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Anti-Mage")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("fetchpriority=\"high\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("\u2014"))));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "' 76561198047011640 ', 86745912",
+            "1, 1",
+            "4294967295, 4294967295",
+            "76561197960265729, 1",
+            "76561202255233023, 4294967295"
+    })
+    void searchRedirectsToDotaAccountId(String input, String dotaId) throws Exception {
+        mockMvc.perform(get("/").param("accountId", input))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/player/" + dotaId));
+
+        verifyNoInteractions(openDotaClient);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abc", "0", "-1", "4294967296", "76561197960265728",
+            "76561202255233024", "9223372036854775808"})
+    void searchRejectsInvalidIdsAndRetainsInput(String input) throws Exception {
+        mockMvc.perform(get("/").param("accountId", input))
+                .andExpect(status().isOk())
+                .andExpect(view().name("dashboard"))
+                .andExpect(model().attribute("searchAccountId", input))
+                .andExpect(model().attributeExists("errorMessage"));
+
+        verifyNoInteractions(openDotaClient);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void blankSearchShowsLandingWithoutError(String input) throws Exception {
+        mockMvc.perform(get("/").param("accountId", input))
+                .andExpect(status().isOk())
+                .andExpect(view().name("dashboard"))
+                .andExpect(model().attributeDoesNotExist("errorMessage"));
+
+        verifyNoInteractions(openDotaClient);
     }
 
     @Test
